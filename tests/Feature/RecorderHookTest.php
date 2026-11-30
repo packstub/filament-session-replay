@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Packstub\SessionReplay\Facades\SessionReplay;
 use Packstub\SessionReplay\Filament\Resources\ReplaySessions\ReplaySessionResource;
 use Packstub\SessionReplay\SessionReplayPlugin;
 use Packstub\SessionReplay\Support\ContextToken;
@@ -52,6 +53,27 @@ it('signs the current workspace and the impersonator into the token', function (
     $token = ContextToken::decode(panelRecorderConfig((string) SessionReplayPlugin::get()->recorder())['token']);
 
     expect($token->tenantId)->toBe((string) $team->id)->and($token->impersonatorId)->toBe('7');
+});
+
+it('lets the app name the workspace and the impersonator in a panel without Filament tenancy', function () {
+    $this->actingAs($this->user());
+    $team = $this->team();
+
+    // stancl/tenancy and the like: the panel has no Filament tenant, the app's own rules know the workspace.
+    SessionReplay::tenantUsing(fn () => $team);
+    SessionReplay::impersonatorUsing(fn () => 9);
+
+    $token = ContextToken::decode(panelRecorderConfig((string) SessionReplayPlugin::get()->recorder())['token']);
+
+    expect($token->tenantId)->toBe((string) $team->id)->and($token->impersonatorId)->toBe('9');
+
+    // The panel's own workspace and impersonator still come first.
+    Filament\Facades\Filament::setTenant($other = $this->team(), isQuiet: true);
+    SessionReplayPlugin::get()->impersonatorUsing(fn () => 7);
+
+    $token = ContextToken::decode(panelRecorderConfig((string) SessionReplayPlugin::get()->recorder())['token']);
+
+    expect($token->tenantId)->toBe((string) $other->id)->and($token->impersonatorId)->toBe('7');
 });
 
 it('records the workspace but not the person or the impersonator with privacy.anonymous', function () {
