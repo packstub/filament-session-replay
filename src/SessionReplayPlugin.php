@@ -316,12 +316,23 @@ class SessionReplayPlugin implements Plugin
             return new HtmlString('');
         }
 
-        return app(SessionReplayManager::class)->recorder([
+        $options = [
             'user' => $user,
-            'tenant' => Filament::getTenant(),
-            'impersonator' => $this->impersonator(),
             'properties' => ['panel' => $panel->getId()] + (array) $this->evaluate($this->properties, ['user' => $user]),
-        ]);
+        ];
+
+        // The panel's workspace when it has Filament tenancy; otherwise the app's SessionReplay::tenantUsing() decides
+        // (stancl/tenancy, a subdomain...), as on the app's other pages, instead of a null that would hide it.
+        if (($tenant = Filament::getTenant()) !== null) {
+            $options['tenant'] = $tenant;
+        }
+
+        // Likewise the impersonator: the plugin's rule or the Account Switcher, else SessionReplay::impersonatorUsing().
+        if (($impersonator = $this->impersonator()) !== null) {
+            $options['impersonator'] = $impersonator;
+        }
+
+        return app(SessionReplayManager::class)->recorder($options);
     }
 
     protected function impersonator(): Model|int|string|null

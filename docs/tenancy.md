@@ -100,7 +100,24 @@ SESSION_REPLAY_DB_CONNECTION=central
 php artisan vendor:publish --tag=session-replay-migrations
 ```
 
-Then run the published migrations where your central migrations live. The models and the migrations both follow `storage.connection`. The core's [Storage guide](https://github.com/packstub/session-replay/blob/main/docs/storage.md#multi-tenant-apps) has the details.
+Then run the published migrations where your central migrations live. The models and the migrations both follow `storage.connection`. The core's [Multi-tenant apps](https://github.com/packstub/session-replay/blob/main/docs/multi-tenancy.md) guide has the details.
+
+With [stancl/tenancy](https://tenancyforlaravel.com) the workspace comes from the domain, not from Filament: put stancl's middleware on the panel as persistent middleware, and tell the core which workspace a page belongs to. The plugin records the panel's pages with that workspace whenever the panel has no Filament tenant of its own:
+
+```php
+use Packstub\SessionReplay\Facades\SessionReplay;
+use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
+use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+
+$panel->middleware([
+    InitializeTenancyByDomain::class,
+    PreventAccessFromCentralDomains::class,
+], isPersistent: true);
+
+SessionReplay::tenantUsing(fn ($request) => tenant());
+```
+
+Keep the recordings on a disk that is not in `tenancy.filesystem.disks`, and check the workspace in the gate and in `visibleUsing()`: the core's [Multi-tenant apps](https://github.com/packstub/session-replay/blob/main/docs/multi-tenancy.md) guide has the whole setup, Assist and a central operator panel included, and [packstub/session-replay-tenancy-demo](https://github.com/packstub/session-replay-tenancy-demo) runs it end to end.
 
 The Workspace column and the `tenant` relation resolve the tenant model through its morph class, so the tenant model itself should live on the central connection too, which is where workspace records normally are.
 
