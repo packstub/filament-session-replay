@@ -2,7 +2,7 @@
 
 All notable changes to `packstub/filament-session-replay` are documented here.
 
-## Unreleased
+## 1.2.1 — 2026-12-01
 
 - A panel without Filament tenancy (stancl/tenancy, a subdomain) now records each page with the workspace and impersonator that `SessionReplay::tenantUsing()` and `impersonatorUsing()` name, instead of none, so the workspace's support team finds those recordings
 
